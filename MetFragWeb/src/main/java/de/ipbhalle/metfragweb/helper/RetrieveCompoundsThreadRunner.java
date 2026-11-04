@@ -17,6 +17,8 @@ public class RetrieveCompoundsThreadRunner extends ThreadRunner {
 		}
 		catch(Exception e) {
 			System.err.println("Error retrieving candidates");
+			e.printStackTrace();          // <-- added
+
 			return;
 		}
 		if (this.beanSettingsContainer.isCompoundsRetrieved()) {

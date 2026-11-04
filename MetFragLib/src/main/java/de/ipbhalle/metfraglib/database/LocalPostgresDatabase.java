@@ -166,6 +166,9 @@ public class LocalPostgresDatabase extends AbstractLocalDatabase {
 	 * @param query
 	 * @return
 	 */
+     
+	 
+	/*
 	protected ResultSet submitQuery(String query) {
 		ResultSet rs = null;
 		try {
@@ -190,6 +193,37 @@ public class LocalPostgresDatabase extends AbstractLocalDatabase {
 			}
 		}
 		return rs;
+	} */
+
+	/**
+	 * Runs a query and returns the results as an in-memory copy,
+	 * so the connection can be closed safely right away.
+	 * Throws a clear error if the database is not configured or not reachable.
+	 */
+	protected ResultSet submitQuery(String query) {
+		String jdbcString = "jdbc:postgresql://" + this.SERVER + ":" + this.PORT + "/" + this.DATABASE_NAME;
+		if (this.SERVER == null || this.PORT == null || this.DATABASE_NAME == null)
+			throw new IllegalStateException("Database connection not configured (server, port or database name missing): " + jdbcString);
+
+		java.util.Properties connectionProperties = new java.util.Properties();
+		if (this.db_user != null) connectionProperties.setProperty("user", this.db_user);
+		if (this.db_password != null) connectionProperties.setProperty("password", this.db_password);
+
+		try {
+			java.sql.Connection connection = new org.postgresql.Driver().connect(jdbcString, connectionProperties);
+			if (connection == null) throw new SQLException("Invalid database URL: " + jdbcString);
+			// try-with-resources: connection, statement and result set are always closed, even after an error
+			try (java.sql.Connection conn = connection;
+				 java.sql.Statement statement = conn.createStatement();
+				 ResultSet rs = statement.executeQuery(query)) {
+				javax.sql.rowset.CachedRowSet results = javax.sql.rowset.RowSetProvider.newFactory().createCachedRowSet();
+				results.populate(rs);
+				return results;
+			}
+		} catch (SQLException e) {
+			throw new IllegalStateException("Database query failed on " + this.SERVER + ":" + this.PORT
+				+ "/" + this.DATABASE_NAME + ": " + e.getMessage(), e);
+		}
 	}
 
 }
