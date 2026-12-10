@@ -180,6 +180,7 @@ public class BeanSettingsContainer {
 	
 	protected boolean compoundsRetrieved = false;
 	protected String retrieveCompoundsButtonLabel;
+	protected String retrievalErrorMessage = null;
 	protected String numberCompoundsLabel;
 	
 	/*
@@ -774,6 +775,7 @@ public class BeanSettingsContainer {
 		return this.selectedInformationSmarts;
 	}
 	
+	
 	public void preprocessRetentionTimeTrainingFile() throws Exception {
 		if(this.retentionTimeScoreTrainingFilePath == null || this.retentionTimeScoreTrainingFilePath.trim().length() == 0) return;
 		if(this.availableCandidatePartitioningCoefficients == null || this.availableCandidatePartitioningCoefficients.size() == 0) return;
@@ -880,12 +882,56 @@ public class BeanSettingsContainer {
 		return this.candidateLimit < this.retrievedCandidateList.getNumberElements();
 	}
 	
-	public void retrieveCompounds(Messages infoMessages, Messages errorMessages) throws Exception {
+	// public void retrieveCompounds(Messages infoMessages, Messages errorMessages) throws Exception {
+	// 	/*
+	// 	 * define the settings
+	// 	 */
+	// 	infoMessages.removeKey("retrieveCompoundsInfo");
+	// 	errorMessages.removeKey("retrieveCompoundsError");
+	// 	this.retentionTimeScoreTrainingFilePath = "";
+	// 	this.scoreEnabledMap.put("retentionTimeTrainingFile", false);
+	// 	this.scoreValidMap.put("retentionTimeTrainingFile", false);
+	// 	this.availablePartitioningCoefficients = null;
+	// 	this.experimentalRetentionTimeValue = "0.0";
+		
+	// 	this.retrievedCandidateList = null;
+	// 	this.numberCompoundsLabel = "";
+	// 	this.setMetFragSettings(new MetFragGlobalSettings());
+	// 	this.prepareDatabaseSettings();
+	// 	this.metFragSettings.includeSettings(this.metFragSettingsFile, true, this.database.equals("ChemSpider") ? null : new String[] {"ChemSpiderToken"});
+	// 	/*
+	// 	 * init the new combinedMetFragProcess
+	// 	 */
+		
+	// 	this.combinedMetFragProcess = new CombinedMetFragProcess(this.getMetFragSettings());
+	// 	try {
+	// 		this.setCompoundsRetrieved(this.combinedMetFragProcess.retrieveCompounds());
+	// 	} catch (Exception e) {
+	// 		e.printStackTrace();
+	// 		errorMessages.setMessage("retrieveCompoundsError", "Error fetching candidates.");
+	// 		return;
+	// 	}
+	// 	/*
+	// 	 * set label
+	// 	 */
+	// 	if(this.combinedMetFragProcess == null || this.combinedMetFragProcess.getCandidateList() == null) this.numberCompoundsLabel = "";
+	// 	if(this.combinedMetFragProcess.getCandidateList().getNumberElements() == 1) {
+	// 		infoMessages.setMessage("retrieveCompoundsInfo", this.combinedMetFragProcess.getCandidateList().getNumberElements() + " Candidate");
+	// 		this.retrievedCandidateList = this.combinedMetFragProcess.getCandidateList().clone();
+	// 	}
+	// 	else {
+	// 		infoMessages.setMessage("retrieveCompoundsInfo", this.combinedMetFragProcess.getCandidateList().getNumberElements() + " Candidates");
+	// 		this.retrievedCandidateList = this.combinedMetFragProcess.getCandidateList();
+	// 	}
+	// }
+	
+		public void retrieveCompounds(Messages infoMessages, Messages errorMessages) throws Exception {
 		/*
 		 * define the settings
 		 */
 		infoMessages.removeKey("retrieveCompoundsInfo");
 		errorMessages.removeKey("retrieveCompoundsError");
+		this.retrievalErrorMessage = null;
 		this.retentionTimeScoreTrainingFilePath = "";
 		this.scoreEnabledMap.put("retentionTimeTrainingFile", false);
 		this.scoreValidMap.put("retentionTimeTrainingFile", false);
@@ -895,24 +941,29 @@ public class BeanSettingsContainer {
 		this.retrievedCandidateList = null;
 		this.numberCompoundsLabel = "";
 		this.setMetFragSettings(new MetFragGlobalSettings());
-		this.prepareDatabaseSettings();
-		this.metFragSettings.includeSettings(this.metFragSettingsFile, true, this.database.equals("ChemSpider") ? null : new String[] {"ChemSpiderToken"});
 		/*
-		 * init the new combinedMetFragProcess
+		 * prepare settings, init the combinedMetFragProcess and retrieve the candidates;
+		 * any error is logged in full and shown to the user as a short message
 		 */
-		
-		this.combinedMetFragProcess = new CombinedMetFragProcess(this.getMetFragSettings());
 		try {
+			this.prepareDatabaseSettings();
+			this.metFragSettings.includeSettings(this.metFragSettingsFile, true, this.database.equals("ChemSpider") ? null : new String[] {"ChemSpiderToken"});
+			this.combinedMetFragProcess = new CombinedMetFragProcess(this.getMetFragSettings());
 			this.setCompoundsRetrieved(this.combinedMetFragProcess.retrieveCompounds());
 		} catch (Exception e) {
+			System.err.println("Error fetching candidates from database " + this.database + ": " + e.getMessage());
 			e.printStackTrace();
-			errorMessages.setMessage("retrieveCompoundsError", "Error fetching candidates.");
+			this.retrievalErrorMessage = "Could not retrieve candidates: the selected database is currently not available. Please try another database or contact the administrators.";
+			errorMessages.setMessage("retrieveCompoundsError", this.retrievalErrorMessage);
 			return;
 		}
 		/*
 		 * set label
 		 */
-		if(this.combinedMetFragProcess == null || this.combinedMetFragProcess.getCandidateList() == null) this.numberCompoundsLabel = "";
+		if(this.combinedMetFragProcess.getCandidateList() == null) {
+			this.numberCompoundsLabel = "";
+			return;
+		}
 		if(this.combinedMetFragProcess.getCandidateList().getNumberElements() == 1) {
 			infoMessages.setMessage("retrieveCompoundsInfo", this.combinedMetFragProcess.getCandidateList().getNumberElements() + " Candidate");
 			this.retrievedCandidateList = this.combinedMetFragProcess.getCandidateList().clone();
@@ -922,7 +973,10 @@ public class BeanSettingsContainer {
 			this.retrievedCandidateList = this.combinedMetFragProcess.getCandidateList();
 		}
 	}
-	
+
+	public String getRetrievalErrorMessage() {
+		return this.retrievalErrorMessage;
+	}
 	public int getSuspectListFilterFileIdentifier() {
 		return this.suspectListFilterFileIdentifier;
 	}
@@ -1313,99 +1367,7 @@ public class BeanSettingsContainer {
 		if (!file.exists()) return null;
 		return new AdditionalFileDatabase(0L, file.getAbsolutePath(), "LocalCSV", "HMDB");
 	}
-/*
-	private void prepareDatabaseSettings() throws ParameterNotKnownException {
-		Object database = this.database;
-		
-		String metchemLibrary = "";
-		if(!this.metChemDatabaseDefined) {
-			if(database.equals("PubChem")) {
-				if(this.localPubChemDatabase) {
-					if(this.includeReferences) database = "LocalExtendedPubChem";
-					else database = "LocalPubChem";
-				}
-				else if(this.includeReferences) database = "ExtendedPubChem";
-			}
-			else if(database.equals("KEGG") && this.localKeggDatabase) database = "LocalKegg";
-		}
-		else { // if MetChem definition is found previously
-			if(database.equals("PubChem")) {
-				database = "MetChem";
-				if(this.includeReferences) database = "ExtendedMetChem";
-				metchemLibrary = "pubchem";
-			}
-			else if(database.equals("KEGG")) {
-				metchemLibrary = "kegg";
-				database = "MetChem";
-			}
-			else if(database.equals("LipidMaps")) {
-				metchemLibrary = "lipidmaps";
-				database = "MetChem";
-			}
-			else if(database.equals("LocalDerivatisedKegg")) {
-				metchemLibrary = "kegg_derivatised";
-				database = "MetChem";
-			}
-			else if(database.equals("LocalChEBI")) {
-				metchemLibrary = "chebi";
-				database = "MetChem";
-			}
-			else if(database.equals("LocalHMDB")) {
-				metchemLibrary = "hmdb";
-				database = "MetChem";
-			}
-			this.getMetFragSettings().set(VariableNames.LOCAL_METCHEM_DATABASE_LIBRARY_NAME, metchemLibrary);
-		}  
-	    	if (database.equals("PubChem")) {
-			// 1. local PubChem database, 2. online PubChem API
-			if (this.localPubChemDatabase)
-				database = this.includeReferences ? "LocalExtendedPubChem" : "LocalPubChem";
-			else if (this.includeReferences)
-				database = "ExtendedPubChem";
-		}
-		else if (database.equals("KEGG")) {
-			// 1. local KEGG database, 2. online KEGG API
-			if (this.localKeggDatabase) database = "LocalKegg";
-		}
-		else if (database.equals("LipidMaps")) {
-			// 1. own LipidMaps database, 2. MetChem
-			if (!this.hasSetting("LocalLipidMapsDatabase")) database = this.useMetChem("lipidmaps");
-		}
-		else if (database.equals("LocalChEBI")) {
-			// 1. MetChem, 2. own ChEBI database
-			if (this.metChemDatabaseDefined) database = this.useMetChem("chebi");
-		}
-		else if (database.equals("LocalDerivatisedKegg")) {
-			// 1. MetChem, 2. own derivatised KEGG database
-			if (this.metChemDatabaseDefined) database = this.useMetChem("kegg_derivatised");
-		}
-		else if (database.equals("LocalHMDB")) {
-			// only available through MetChem
-			database = this.useMetChem("hmdb");
-		}
-		if(database.equals("ChemSpiderRest")) {
-			this.getMetFragSettings().set(VariableNames.CHEMSPIDER_REST_TOKEN_NAME, this.chemSpiderRestToken);
-		}
-		// if database is from type AdditionalFileDatabase
-		if(database instanceof AdditionalFileDatabase) {
-			this.getMetFragSettings().set(VariableNames.METFRAG_DATABASE_TYPE_NAME, ((AdditionalFileDatabase)database).getType());
-			this.getMetFragSettings().set(VariableNames.LOCAL_DATABASE_PATH_NAME, ((AdditionalFileDatabase)database).getFilename());
-		} else { // else it's from type string
-			this.getMetFragSettings().set(VariableNames.METFRAG_DATABASE_TYPE_NAME, database);
-		}
-		this.getMetFragSettings().set(VariableNames.PRECURSOR_NEUTRAL_MASS_NAME, Double.parseDouble(this.getNeutralMonoisotopicMass()));
-		if(this.isFormulaSearchAvailable()) 
-			this.getMetFragSettings().set(VariableNames.PRECURSOR_MOLECULAR_FORMULA_NAME, this.getFormula() == null || this.getFormula().trim().length() == 0 ? null : this.getFormula().trim());
-		if(this.isMassSearchAvailable()) this.getMetFragSettings().set(VariableNames.DATABASE_RELATIVE_MASS_DEVIATION_NAME, this.getDatabaseRelativeMassDeviation() == null || this.getDatabaseRelativeMassDeviation().trim().length() == 0 ? null : Double.parseDouble(this.getDatabaseRelativeMassDeviation()));
-		if(this.isIdentifierSearchAvailable()) this.getMetFragSettings().set(VariableNames.PRECURSOR_DATABASE_IDS_NAME, this.getIdentifiers() == null || this.getIdentifiers().trim().length() == 0 ? null : (String[])ParameterDataTypes.getParameter(this.getIdentifiers().trim(), VariableNames.PRECURSOR_DATABASE_IDS_NAME));
-		if(this.isLocalDatabaseDefined()) {
-			if(this.getCandidateFilePath() != null && !this.equals("")) 
-				this.getMetFragSettings().set(VariableNames.LOCAL_DATABASE_PATH_NAME, this.getCandidateFilePath());
-			else return;
-		}
-	}
 
-	*/
 	
 	private void prepareCompoundFilterSettings() throws Exception {
 		java.util.Vector<String> compoundPreFilters = new java.util.Vector<String>();

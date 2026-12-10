@@ -730,7 +730,7 @@ public class MetFragWebBean implements Serializable {
 		if(!this.thread.isAlive() && this.retrieveCompoundsThreadRunner != null && !this.retrieveCompoundsThreadRunner.isInterrupted()) {
 			try {
 				this.isDatabaseProcessing = false;
-				System.out.println("checkDatabaseThread thread is dead");
+				System.out.println("Candidate retrieval thread finished");
 				this.threadExecutionStarted = false;
 				
 				if (this.beanSettingsContainer.getRetrievedCandidateList() != null) {
@@ -753,8 +753,11 @@ public class MetFragWebBean implements Serializable {
 				}
 				else {
 					this.beanSettingsContainer.setNumberCompoundsLabel("");
-					this.errorMessages.setMessage("retrieveCompoundsError", "Error fetching candidates.");
-					FacesContext.getCurrentInstance().addMessage("databaseGrowl", new FacesMessage(FacesMessage.SEVERITY_ERROR, "Database error",  "Failed to retrieve candidates"));
+					String errorText = this.beanSettingsContainer.getRetrievalErrorMessage();
+					if (errorText == null) errorText = "Failed to retrieve candidates.";
+					this.errorMessages.setMessage("retrieveCompoundsError", errorText);
+					FacesContext.getCurrentInstance().addMessage("databaseGrowl",
+						new FacesMessage(FacesMessage.SEVERITY_ERROR, "Database error", errorText));
 					System.out.println("0 candidates (Error)");
 					PrimeFaces.current().ajax().update("mainForm:mainAccordion");
 					return;

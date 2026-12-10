@@ -1,4 +1,4 @@
-FROM maven:3-eclipse-temurin-21 AS builder
+FROM maven:3-eclipse-temurin-25 AS builder
 
 COPY MetFragLib/ /MetFragRelaunched/MetFragLib/
 COPY MetFragCommandLine/ /MetFragRelaunched/MetFragCommandLine/
@@ -60,7 +60,7 @@ RUN wget -q https://zenodo.org/records/17775114/files/PubChemLite_CCSbase_202511
 RUN wget -q https://zenodo.org/records/17751750/files/PubChemLite_exposomics_20251128.csv && \
     touch PubChemLite_exposomics_20251128.csv
 
-FROM tomee:10-jre21-Temurin-microprofile
+FROM tomee:10-jre25-Temurin-microprofile
 
 RUN set -eux; \
     apt-get update; \

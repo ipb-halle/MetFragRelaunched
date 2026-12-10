@@ -168,32 +168,7 @@ public class LocalPostgresDatabase extends AbstractLocalDatabase {
 	 */
      
 	 
-	/*
-	protected ResultSet submitQuery(String query) {
-		ResultSet rs = null;
-		try {
-			this.driver = new org.postgresql.Driver();
-			DriverManager.registerDriver (this.driver);
-			String jdbcString = "jdbc:postgresql://" + this.SERVER + ":" + this.PORT + "/" + this.DATABASE_NAME;
-			this.databaseConnection = DriverManager.getConnection(jdbcString, this.db_user, this.db_password);
-				this.statement = this.databaseConnection.createStatement();
-			rs = this.statement.executeQuery(query);
-		//    st.close();
-		   	SQLWarning warning = rs.getWarnings();
-		    if(warning != null) System.err.println("error code: " + warning.getErrorCode());
-		} catch (SQLException e) {
-			e.printStackTrace();
-		}
-		finally {
-			try {
-				this.databaseConnection.close();
-				DriverManager.deregisterDriver(this.driver);
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-		}
-		return rs;
-	} */
+
 
 	/**
 	 * Runs a query and returns the results as an in-memory copy,
