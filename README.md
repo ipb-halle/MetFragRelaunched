@@ -5,7 +5,7 @@ MetFrag relaunched
 ==================
 
 ##### Requirements
-- Java 21
+- Java 25 (LTS)
 - Apache Maven 3.8
 
 ##### Sources

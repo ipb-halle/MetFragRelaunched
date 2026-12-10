@@ -64,3 +64,13 @@ ChemSpiderToken =
 # LocalLipidMapsDatabaseSmilesColumn =
 # LocalLipidMapsDatabaseUser =
 # LocalLipidMapsDatabasePassword =
+
+# local CSV databases
+LocalDatabasesFolderForWeb = /vol/file_databases
+
+# MetChem connection
+LocalMetChemDatabaseServerIp = pg
+LocalMetChemDatabasePortNumber = 5432
+LocalMetChemDatabase = metchem
+LocalMetChemDatabaseUser = postgres
+LocalMetChemDatabasePassword = secret
